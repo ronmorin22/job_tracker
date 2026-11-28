@@ -1,0 +1,112 @@
+{{template "head" "Dashboard"}}
+
+<section class="stats">
+  <div class="stat"><span class="num">{{.Total}}</span><span class="label">Applications</span></div>
+  <div class="stat"><span class="num">{{.ThisWeek}}</span><span class="label">Last 7 days</span></div>
+  <div class="stat"><span class="num">{{index .Counts "Interviewing"}}</span><span class="label">Interviewing</span></div>
+  <div class="stat"><span class="num">{{index .Counts "Offer"}}</span><span class="label">Offers</span></div>
+  <div class="stat"><span class="num">{{.ResponseRate}}%</span><span class="label">Response rate</span></div>
+</section>
+
+{{with .Calendar}}
+<section class="calendar-section" id="calendar">
+  <div class="calendar">
+    <div class="cal-head">
+      <h2>{{.Month.Format "January 2006"}}</h2>
+      <div class="cal-nav">
+        <a class="btn small" href="{{.PrevURL}}" aria-label="Previous month">‹</a>
+        <a class="btn small" href="{{.TodayURL}}">Today</a>
+        <a class="btn small" href="{{.NextURL}}" aria-label="Next month">›</a>
+      </div>
+    </div>
+    <div class="cal-grid">
+      <div class="dow">Sun</div><div class="dow">Mon</div><div class="dow">Tue</div><div class="dow">Wed</div><div class="dow">Thu</div><div class="dow">Fri</div><div class="dow">Sat</div>
+      {{range .Weeks}}{{range .}}
+      <div class="cal-day{{if not .InMonth}} out{{end}}{{if .Today}} today{{end}}{{if .Events}} has-events{{end}}">
+        <span class="daynum">{{.Date.Day}}</span>
+        {{range .Events}}
+        <a class="cal-event" href="/jobs/{{.JobID}}/edit" title="{{clock .At}} · {{.Company}} — {{.Title}}{{if .Round}} ({{.Round}}){{end}}">
+          <span class="time">{{clock .At}}</span> {{.Company}}
+        </a>
+        {{end}}
+      </div>
+      {{end}}{{end}}
+    </div>
+  </div>
+
+  <aside class="upcoming">
+    <h2>Upcoming interviews</h2>
+    {{if .Upcoming}}
+    <ul>
+      {{range .Upcoming}}
+      <li>
+        <div class="when"><strong>{{.At.Format "Mon, Jan 2"}}</strong> · {{clock .At}}</div>
+        <div><a href="/jobs/{{.JobID}}/edit">{{.Company}}</a> — {{.Title}}</div>
+        {{if .Round}}<div class="muted small">{{.Round}}</div>{{end}}
+        {{if .Location}}<div class="small">{{if isURL .Location}}<a href="{{.Location}}" target="_blank" rel="noopener noreferrer">Join meeting ↗</a>{{else}}{{.Location}}{{end}}</div>{{end}}
+      </li>
+      {{end}}
+    </ul>
+    {{else}}
+    <p class="muted">No upcoming interviews. Set an application's status to <em>Interviewing</em> to schedule one.</p>
+    {{end}}
+  </aside>
+</section>
+{{end}}
+
+<form class="filters" method="get" action="/">
+  <input type="search" name="q" value="{{.Query}}" placeholder="Search company or title">
+  <select name="status" onchange="this.form.submit()">
+    <option value="">All statuses</option>
+    {{range .Statuses}}<option value="{{.}}" {{if eq . $.Filter}}selected{{end}}>{{.}} ({{index $.Counts .}})</option>{{end}}
+  </select>
+  <button class="btn" type="submit">Filter</button>
+  {{if or .Filter .Query}}<a class="btn ghost" href="/">Clear</a>{{end}}
+</form>
+
+{{if .Jobs}}
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr>
+      <th>Date applied</th>
+      <th>Company</th>
+      <th>Position</th>
+      <th>Status</th>
+      <th>Job posting</th>
+      <th>Resume used</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+  {{range .Jobs}}
+    <tr>
+      <td data-label="Date applied"><div>{{date .DateApplied}}</div><div class="muted">{{daysAgo .DateApplied}}</div></td>
+      <td data-label="Company"><strong>{{.Company}}</strong></td>
+      <td data-label="Position">{{.Title}}{{if .Notes}}<div class="muted notes" title="{{.Notes}}">{{.Notes}}</div>{{end}}</td>
+      <td data-label="Status"><span class="badge {{lower .Status}}">{{.Status}}</span>
+        {{with .NextInterview}}<div class="muted small next-iv">Next: {{.At.Format "Jan 2"}}, {{clock .At}}{{if .Round}} · {{.Round}}{{end}}</div>{{end}}</td>
+      <td data-label="Job posting">{{if .URL}}<a href="{{.URL}}" target="_blank" rel="noopener noreferrer">Open posting ↗</a>{{else}}<span class="muted">—</span>{{end}}</td>
+      <td data-label="Resume used">{{if .ResumeFile}}
+        <a href="/jobs/{{.ID}}/resume?view=1" target="_blank">{{.ResumeName}}</a>
+        <a class="muted small" href="/jobs/{{.ID}}/resume">download</a>
+      {{else}}<span class="muted">—</span>{{end}}</td>
+      <td class="actions">
+        <a class="btn small" href="/jobs/{{.ID}}/edit">Edit</a>
+        <form method="post" action="/jobs/{{.ID}}/delete" onsubmit="return confirm('Delete this application?')">
+          <button class="btn small danger" type="submit">Delete</button>
+        </form>
+      </td>
+    </tr>
+  {{end}}
+  </tbody>
+</table>
+</div>
+{{else}}
+<div class="empty">
+  {{if .Total}}<p>No applications match your filter.</p>
+  {{else}}<p>No applications yet.</p><a class="btn primary" href="/jobs/new">Add your first application</a>{{end}}
+</div>
+{{end}}
+
+{{template "foot"}}

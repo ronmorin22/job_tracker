@@ -1,0 +1,108 @@
+{{template "head" (or (and .IsNew "Add application") "Edit application")}}
+
+<div class="card">
+  <h1>{{if .IsNew}}Add application{{else}}Edit application{{end}}</h1>
+
+  {{if .Errors}}
+  <ul class="errors">{{range .Errors}}<li>{{.}}</li>{{end}}</ul>
+  {{end}}
+
+  <form method="post" enctype="multipart/form-data" action="{{if .IsNew}}/jobs{{else}}/jobs/{{.Job.ID}}{{end}}">
+    <div class="grid">
+      <label>Company *
+        <input name="company" value="{{.Job.Company}}" required autofocus>
+      </label>
+      <label>Job title *
+        <input name="title" value="{{.Job.Title}}" required>
+      </label>
+      <label>Date applied *
+        <input type="date" name="date_applied" value="{{isoDate .Job.DateApplied}}" required>
+      </label>
+      <label>Status
+        <select name="status" id="status">
+          {{range statuses}}<option {{if eq . $.Job.Status}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </label>
+    </div>
+
+    <fieldset id="interviews" class="interviews" {{if ne .Job.Status "Interviewing"}}hidden{{end}}>
+      <legend>Interviews</legend>
+      <div id="interview-rows">
+        {{range .Job.Interviews}}{{template "interview-row" .}}{{else}}{{template "interview-row"}}{{end}}
+      </div>
+      <button type="button" class="btn small" id="add-interview">+ Add another interview</button>
+      <datalist id="round-options">
+        <option>Phone screen</option><option>Recruiter call</option><option>Technical</option>
+        <option>Hiring manager</option><option>Onsite</option><option>Final round</option>
+      </datalist>
+    </fieldset>
+    <template id="interview-row-template">{{template "interview-row"}}</template>
+
+    <label>Link to job posting
+      <input type="url" name="url" value="{{.Job.URL}}" placeholder="https://company.com/careers/12345">
+    </label>
+
+    <label>Resume used
+      <input type="file" name="resume" accept=".pdf,.doc,.docx,.txt,.md,.rtf,.odt">
+      <span class="muted small">PDF, Word, text, RTF or ODT, up to 10 MB.{{if .Job.ResumeFile}} Uploading a new file replaces the current one.{{end}}</span>
+    </label>
+    {{if .Job.ResumeFile}}
+    <div class="current-resume">
+      Current: <a href="/jobs/{{.Job.ID}}/resume?view=1" target="_blank">{{.Job.ResumeName}}</a>
+      <label class="inline"><input type="checkbox" name="remove_resume"> Remove</label>
+    </div>
+    {{end}}
+
+    <label>Notes
+      <textarea name="notes" rows="4" placeholder="Recruiter name, salary range, next steps…">{{.Job.Notes}}</textarea>
+    </label>
+
+    <div class="form-actions">
+      <a class="btn ghost" href="/">Cancel</a>
+      <button class="btn primary" type="submit">{{if .IsNew}}Save application{{else}}Save changes{{end}}</button>
+    </div>
+  </form>
+</div>
+
+<script>
+(function () {
+  var status = document.getElementById('status');
+  var section = document.getElementById('interviews');
+  var rows = document.getElementById('interview-rows');
+  var tpl = document.getElementById('interview-row-template');
+  status.addEventListener('change', function () {
+    section.hidden = status.value !== 'Interviewing';
+    if (!section.hidden) {
+      var first = rows.querySelector('input[type=datetime-local]');
+      if (first && !first.value) first.focus();
+    }
+  });
+  document.getElementById('add-interview').addEventListener('click', function () {
+    rows.appendChild(tpl.content.cloneNode(true));
+    rows.lastElementChild.querySelector('input').focus();
+  });
+  rows.addEventListener('click', function (e) {
+    if (!e.target.classList.contains('remove-interview')) return;
+    var row = e.target.closest('.interview-row');
+    if (rows.children.length > 1) row.remove();
+    else row.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+  });
+})();
+</script>
+
+{{template "foot"}}
+
+{{define "interview-row"}}
+<div class="interview-row">
+  <label>Date &amp; time
+    <input type="datetime-local" name="interview_at" value="{{with .}}{{dtLocal .At}}{{end}}">
+  </label>
+  <label>Round
+    <input name="interview_round" value="{{with .}}{{.Round}}{{end}}" placeholder="Phone screen" list="round-options">
+  </label>
+  <label>Location / link
+    <input name="interview_location" value="{{with .}}{{.Location}}{{end}}" placeholder="Zoom link or address">
+  </label>
+  <button type="button" class="btn small ghost remove-interview" title="Remove interview" aria-label="Remove interview">✕</button>
+</div>
+{{end}}

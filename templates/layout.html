@@ -1,0 +1,37 @@
+{{define "head"}}<!doctype html>
+<html lang="en" data-theme="{{theme}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.}} · Job Tracker</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="/static/style.css">
+{{with themeCSS}}<style>{{.}}</style>{{end}}
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">Job Tracker</a>
+  <div class="topbar-right">
+    <form class="theme-picker" method="post" action="/settings/theme">
+      <label for="theme-select">Theme</label>
+      <select id="theme-select" name="theme" onchange="this.form.submit()">
+        {{$current := theme}}{{range themes}}<option value="{{.}}" {{if eq . $current}}selected{{end}}>{{themeLabel .}}</option>{{end}}
+      </select>
+      <noscript><button class="btn small" type="submit">Apply</button></noscript>
+    </form>
+    <a class="btn primary" href="/jobs/new">+ Add application</a>
+    {{if canQuit}}
+    <form method="post" action="/quit" class="quit-form" onsubmit="return confirm('Close Job Tracker?')">
+      <button class="btn ghost small" type="submit" title="Stop Job Tracker">Quit</button>
+    </form>
+    {{end}}
+  </div>
+</header>
+<main>
+{{end}}
+
+{{define "foot"}}
+</main>
+</body>
+</html>
+{{end}}
