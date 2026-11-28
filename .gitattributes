@@ -1,0 +1,7 @@
+# Keep Go sources LF everywhere so gofmt checks pass on Windows CI runners.
+*.go     text eol=lf
+go.mod   text eol=lf
+go.sum   text eol=lf
+*.html   text eol=lf
+*.css    text eol=lf
+*.yml    text eol=lf

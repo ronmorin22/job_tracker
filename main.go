@@ -22,6 +22,9 @@ import (
 	"time"
 )
 
+// version is set at build time: go build -ldflags "-X main.version=v1.2.3"
+var version = "dev"
+
 //go:embed templates/*.html
 var templateFS embed.FS
 
@@ -52,7 +55,12 @@ func main() {
 	themeFlag := flag.String("theme", "", "color theme (overrides config): "+strings.Join(Themes, ", "))
 	browserFlag := flag.Bool("browser", false, "open in the default web browser instead of the app window")
 	serverFlag := flag.Bool("server", false, "only run the web server; don't open a window or browser")
+	versionFlag := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+	if *versionFlag {
+		fmt.Println("Job Tracker", version)
+		return
+	}
 
 	dir, err := appDir()
 	if err != nil {
@@ -61,7 +69,7 @@ func main() {
 	if f, err := openLog(dir); err == nil {
 		defer f.Close()
 	}
-	log.Printf("---- Job Tracker starting (app folder %s)", dir)
+	log.Printf("---- Job Tracker %s starting (app folder %s)", version, dir)
 
 	configPath := *configFlag
 	if configPath == "" {
