@@ -12,6 +12,8 @@ import (
 	"unsafe"
 
 	webview2 "github.com/jchv/go-webview2"
+
+	"job_tracker/internal/appicon"
 )
 
 var (
@@ -81,7 +83,7 @@ func setWindowIcon(hwnd uintptr) {
 	if hwnd == 0 || procCreateIconFromResourceEx.Find() != nil {
 		return
 	}
-	data := appIconPNG()
+	data := appicon.PNG()
 	const wmSetIcon, iconSmall, iconBig = 0x0080, 0, 1
 	for _, v := range []struct{ which, size uintptr }{{iconSmall, 32}, {iconBig, 256}} {
 		h, _, _ := procCreateIconFromResourceEx.Call(
