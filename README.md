@@ -27,6 +27,23 @@ This creates `dist\JobTracker.exe`, a single self-contained file (no console win
 - Starting it again while it's already running just opens another window onto the same app.
 - `.\build.ps1 -Console` builds a version that shows its log in a console, useful for troubleshooting.
 
+## Installer
+
+Each release includes `JobTracker-Setup-vX.Y.Z.exe`, a normal Windows installer:
+
+- Installs for the current user without needing admin rights (or for all users, if you choose and have admin rights).
+- Adds a Start menu shortcut, and optionally a desktop shortcut.
+- Installing a newer version upgrades in place; a running Job Tracker is closed first.
+- Uninstall from **Settings → Apps**. Your applications and resumes in `%APPDATA%\JobTracker` are kept.
+
+The installer isn't code-signed, so Windows SmartScreen may show "Windows protected your PC" the first time. Click **More info → Run anyway**.
+
+To build it locally, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) (`winget install JRSoftware.InnoSetup`), then:
+
+```powershell
+.\build-installer.ps1 -Version v1.2.0   # -> dist\JobTracker-Setup-v1.2.0.exe
+```
+
 ## Releases
 
 GitHub Actions builds releases automatically. To publish one:
@@ -36,9 +53,9 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-The **Release** workflow builds `JobTracker.exe` with that version stamped in, then publishes a GitHub Release containing `JobTracker-v1.0.0-windows-amd64.zip` and `SHA256SUMS.txt`, with notes generated from the commits since the last release. Tags with a hyphen (`v1.1.0-beta.1`) are published as pre-releases.
+The **Release** workflow builds `JobTracker.exe` with that version stamped in, then publishes a GitHub Release containing the installer `JobTracker-Setup-v1.0.0.exe`, the portable `JobTracker-v1.0.0-windows-amd64.zip` and `SHA256SUMS.txt`, with notes generated from the commits since the last release. Tags with a hyphen (`v1.1.0-beta.1`) are published as pre-releases.
 
-The **CI** workflow runs on every push to `main` and every pull request: it checks formatting, vets, tests and builds, and attaches the exe to the run for 14 days.
+The **CI** workflow runs on every push to `main` and every pull request: it checks formatting, vets, tests, builds the exe and the installer, and attaches both to the run for 14 days.
 
 `JobTracker.exe -version` (on a `-Console` build, or `go run . -version`) prints the version, and the log file records it at every start.
 
@@ -107,8 +124,12 @@ config.go           config file, themes
 appdir.go           app folder, first-run migration, log file
 desktop_windows.go  app window (WebView2), Windows helpers
 desktop_other.go    fallbacks for Linux/macOS
-icon.go             app icon (drawn in code)
+icon.go             serves the app icon
+internal/appicon/   app icon, drawn in code (PNG and .ico)
+tools/mkicon/       writes the .ico for the installer
 build.ps1           builds dist\JobTracker.exe
+build-installer.ps1 builds dist\JobTracker-Setup-<version>.exe
+installer/          Inno Setup script
 templates/          HTML templates (embedded into the binary)
 static/style.css    styles (embedded into the binary)
 ```

@@ -36,13 +36,22 @@ jobs:
       - name: Test
         run: go test ./...
 
-      - name: Build
+      - name: Install Inno Setup
         shell: pwsh
-        run: ./build.ps1 -Version "ci-${{ github.sha }}"
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup -y --no-progress
+          }
+
+      - name: Build exe and installer
+        shell: pwsh
+        run: ./build-installer.ps1 -Version "v0.0.0-ci.$($env:GITHUB_SHA.Substring(0, 7))"
 
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
           name: JobTracker-${{ github.sha }}
-          path: dist/JobTracker.exe
+          path: |
+            dist/JobTracker.exe
+            dist/JobTracker-Setup-*.exe
           retention-days: 14
