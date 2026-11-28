@@ -1,0 +1,48 @@
+# Checks that every push and pull request still builds.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Check formatting
+        shell: bash
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "These files need 'gofmt -w':"; echo "$unformatted"; exit 1
+          fi
+
+      - name: Vet (Windows and Linux)
+        shell: bash
+        run: |
+          go vet ./...
+          GOOS=linux go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1 -Version "ci-${{ github.sha }}"
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: JobTracker-${{ github.sha }}
+          path: dist/JobTracker.exe
+          retention-days: 14

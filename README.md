@@ -27,6 +27,21 @@ This creates `dist\JobTracker.exe`, a single self-contained file (no console win
 - Starting it again while it's already running just opens another window onto the same app.
 - `.\build.ps1 -Console` builds a version that shows its log in a console, useful for troubleshooting.
 
+## Releases
+
+GitHub Actions builds releases automatically. To publish one:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+The **Release** workflow builds `JobTracker.exe` with that version stamped in, then publishes a GitHub Release containing `JobTracker-v1.0.0-windows-amd64.zip` and `SHA256SUMS.txt`, with notes generated from the commits since the last release. Tags with a hyphen (`v1.1.0-beta.1`) are published as pre-releases.
+
+The **CI** workflow runs on every push to `main` and every pull request: it checks formatting, vets, tests and builds, and attaches the exe to the run for 14 days.
+
+`JobTracker.exe -version` (on a `-Console` build, or `go run . -version`) prints the version, and the log file records it at every start.
+
 ## Run during development
 
 ```sh
